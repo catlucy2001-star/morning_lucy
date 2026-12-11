@@ -52,11 +52,9 @@
     body {
       background-color: #F9F7F2;
       color: #3A3530;
-      /* 細膩日式紙張點狀紋理 */
       background-image: radial-gradient(#E5E0D5 0.65px, transparent 0.65px);
       background-size: 18px 18px;
     }
-    /* 自訂捲軸 */
     ::-webkit-scrollbar {
       height: 6px;
       width: 6px;
@@ -87,7 +85,7 @@
       <div>
         <div class="inline-flex items-center gap-2 text-xs tracking-widest text-ink-secondary uppercase mb-1.5">
           <span class="w-2 h-2 rounded-full bg-accent-sage inline-block"></span>
-          <span>Morning Glow Rituals & Briefing</span>
+          <span>Morning Glow Rituals &amp; Briefing</span>
         </div>
         <h1 class="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-ink-primary">
           晨間簡報
@@ -103,7 +101,7 @@
           <svg id="refresh-icon" class="w-4 h-4 text-ink-secondary transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
-          <span id="refresh-text">重新整理資料</span>
+          <span id="refresh-text">同步日曆與資料</span>
         </button>
         <span id="sync-status" class="text-xs text-ink-muted">準備同步試算表...</span>
       </div>
@@ -122,7 +120,6 @@
       </div>
 
       <div id="today-list" class="divide-y divide-paper-border/70">
-        <!-- 動態載入 -->
         <div class="py-6 text-center text-sm text-ink-muted">正在讀取今日行程...</div>
       </div>
     </section>
@@ -138,7 +135,6 @@
       </div>
 
       <div id="three-days-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <!-- 明天、後天、大後天三欄卡片 -->
         <div class="bg-paper-card border border-paper-border rounded-2xl p-4 shadow-paper min-h-[120px]">
           <div class="text-sm font-bold text-ink-primary pb-2 mb-2 border-b border-paper-border">明天</div>
           <div class="text-xs text-ink-muted">載入中...</div>
@@ -189,7 +185,6 @@
         </div>
 
         <div id="habits-checklist-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <!-- 三大分類卡片由 JS 渲染 -->
         </div>
       </div>
 
@@ -214,7 +209,6 @@
 
         <div class="overflow-x-auto pb-2">
           <div id="heatmap-wrapper" class="min-w-[780px]">
-            <!-- 熱力圖由 JS 渲染 -->
           </div>
         </div>
       </div>
@@ -235,7 +229,7 @@
 
   </div>
 
-  <!-- 右下角浮動快捷 TOP 鈕（下滑超過 350px 時出現，方便長訊息時單手回到頂部） -->
+  <!-- 右下角浮動快捷 TOP 鈕 -->
   <button id="floating-top-btn" onclick="scrollToTop()" aria-label="回到頂部"
     class="fixed bottom-6 right-5 z-40 w-11 h-11 rounded-full bg-paper-card/95 backdrop-blur border border-paper-border shadow-md flex items-center justify-center text-ink-primary hover:bg-paper-subtle opacity-0 pointer-events-none transition-all duration-300 cursor-pointer">
     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -244,14 +238,10 @@
   </button>
 
   <script>
-    // ==========================================
-    // 設定與常數
-    // ==========================================
     const API_URL = 'https://script.google.com/macros/s/AKfycbyizX_n8ZrXoCWtcK9hsaORzvm5RvgXqQ_goDlOR2ifdbKUqprJp9uoPL4buVBa1u47/exec';
-    const CACHE_KEY = 'morning_briefing_api_cache_v2';
+    const CACHE_KEY = 'morning_briefing_api_cache_v3';
     const TODO_DONE_PREFIX = 'morning_todo_done_';
 
-    // 9 項自律習慣（依試算表第 1 欄至第 9 欄順序）
     const HABIT_COLUMNS = [
       '獻香',
       '超慢跑',
@@ -264,7 +254,6 @@
       '每日粉專經營'
     ];
 
-    // 三大分類設定
     const HABIT_CATEGORIES = [
       {
         title: '動態與健康',
@@ -286,18 +275,14 @@
       }
     ];
 
-    // 全域狀態
     let appData = {
       summary: [],
       lineMessages: [],
       habits: []
     };
-    let todayHabitState = {}; // { '獻香': true, ... }
+    let todayHabitState = {};
     HABIT_COLUMNS.forEach(h => todayHabitState[h] = false);
 
-    // ==========================================
-    // 初始化與日期格式化
-    // ==========================================
     function getTodayInfo() {
       const now = new Date();
       const year = now.getFullYear();
@@ -314,9 +299,7 @@
         day,
         displayHeader: `${pad(month)}.${pad(day)} ${weekdayStr}`,
         isoKey: `${year}-${pad(month)}-${pad(day)}`,
-        slashKey: `${year}/${pad(month)}/${pad(day)}`,
-        shortSlashKey: `${month}/${day}`,
-        shortPadSlashKey: `${pad(month)}/${pad(day)}`
+        slashKey: `${year}/${pad(month)}/${pad(day)}`
       };
     }
 
@@ -325,7 +308,6 @@
       document.getElementById('header-date').textContent = info.displayHeader;
     }
 
-    // 捲動回頂部
     function scrollToTop() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -341,22 +323,23 @@
       }
     });
 
-    // ==========================================
-    // 資料抓取與快取秒開機制
-    // ==========================================
-    async function fetchBriefingData(isManual = false) {
+    // 資料抓取（手動點擊時帶 ?forceSync=1 觸發 GAS 重抓 Google 日曆）
+    async function fetchBriefingData(forceCalendarSync = false) {
       const refreshIcon = document.getElementById('refresh-icon');
       const refreshText = document.getElementById('refresh-text');
       const syncStatus = document.getElementById('sync-status');
 
       refreshIcon.classList.add('animate-spin');
-      if (isManual) {
-        refreshText.textContent = '同步中...';
+      if (forceCalendarSync) {
+        refreshText.textContent = '同步日曆中...';
+        syncStatus.textContent = '正在重抓 Google 日曆與試算表最新資料...';
+      } else {
+        syncStatus.textContent = '正在讀取試算表最新資料...';
       }
-      syncStatus.textContent = '正在與 Google 試算表同步最新資料...';
 
       try {
-        const response = await fetch(API_URL);
+        const targetUrl = forceCalendarSync ? `${API_URL}?forceSync=1` : API_URL;
+        const response = await fetch(targetUrl);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const json = await response.json();
 
@@ -366,7 +349,6 @@
           habits: Array.isArray(json.habits) ? json.habits : []
         };
 
-        // 存入快取以加速下次開啟
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify({
             timestamp: Date.now(),
@@ -378,13 +360,15 @@
 
         const now = new Date();
         const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        syncStatus.textContent = `已同步（最後更新 ${timeStr}）`;
+        syncStatus.textContent = forceCalendarSync
+          ? `已同步日曆（最後更新 ${timeStr}）`
+          : `已讀取（最後更新 ${timeStr}）`;
       } catch (err) {
         console.error('讀取 API 失敗:', err);
         syncStatus.textContent = '同步失敗，目前顯示快取或離線資料';
       } finally {
         refreshIcon.classList.remove('animate-spin');
-        refreshText.textContent = '重新整理資料';
+        refreshText.textContent = '同步日曆與資料';
       }
     }
 
@@ -402,9 +386,6 @@
       } catch (e) {}
     }
 
-    // ==========================================
-    // 區塊渲染邏輯
-    // ==========================================
     function renderAll() {
       renderTodayTodos();
       renderThreeDaysSummary();
@@ -414,7 +395,7 @@
       renderMonthlyHeatmap();
     }
 
-    // 1. 今日行程 To-Do List（可打勾完成）
+    // 1. 今日行程 To-Do List
     function renderTodayTodos() {
       const container = document.getElementById('today-list');
       const progressBadge = document.getElementById('today-progress');
@@ -426,7 +407,6 @@
         doneMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
       } catch (e) {}
 
-      // 從第 1 列開始讀取（第 0 列為標題）
       const rows = appData.summary.slice(1).filter(row => {
         const category = String(row[0] || '').trim();
         return category === '今日行程';
@@ -492,7 +472,14 @@
     }
 
     function formatCleanTime(raw) {
-      // 若包含完整 ISO 日期時間，僅擷取 HH:mm
+      if (raw === '全天') return '全天';
+      // 處理 GAS 轉出的 ISO 時間字串（如 1899-12-30T01:30:00.000Z）或 HH:mm
+      if (raw.includes('T') && raw.endsWith('Z')) {
+        const d = new Date(raw);
+        if (!isNaN(d.getTime())) {
+          return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+      }
       const timeMatch = raw.match(/(\d{1,2}:\d{2})(?:\s*[-~～]\s*(\d{1,2}:\d{2}))?/);
       if (timeMatch) {
         return timeMatch[2] ? `${timeMatch[1]}-${timeMatch[2]}` : timeMatch[1];
@@ -500,7 +487,7 @@
       return raw;
     }
 
-    // 2. 未來三天行程摘要（精簡事項名稱，隱藏詳細鐘點時間）
+    // 2. 未來三天行程摘要（同時相容 '未來三天' 與 '明日行程'）
     function renderThreeDaysSummary() {
       const grid = document.getElementById('three-days-grid');
       const today = new Date();
@@ -522,22 +509,22 @@
 
       const futureRows = appData.summary.slice(1).filter(row => {
         const category = String(row[0] || '').trim();
-        return category === '未來三天';
+        return category === '未來三天' || category === '明日行程';
       });
 
       futureRows.forEach(row => {
-        const dateTimeStr = String(row[1] || '').trim();
+        const category = String(row[0] || '').trim();
+        const rawDateCell = row[1];
         const rawTitle = String(row[2] || '').trim();
         if (!rawTitle) return;
 
-        // 過濾掉多餘的詳細時間文字，只保留精簡核心名稱
         const conciseTitle = rawTitle
           .replace(/\d{1,2}:\d{2}\s*[-~～]\s*\d{1,2}:\d{2}/g, '')
           .replace(/\d{1,2}:\d{2}/g, '')
           .replace(/^[\s\-–—:：]+|[\s\-–—:：]+$/g, '')
           .trim() || rawTitle;
 
-        const targetDate = parseFuzzyDate(dateTimeStr, today.getFullYear());
+        const targetDate = parseFuzzyDate(rawDateCell, today.getFullYear());
         if (targetDate) {
           const diffDays = Math.round((targetDate - today) / (1000 * 60 * 60 * 24));
           const bucket = dayConfigs.find(c => c.offset === diffDays);
@@ -546,8 +533,8 @@
             return;
           }
         }
-        // 若字串直接寫明天/後天/大後天
-        if (dateTimeStr.includes('明天')) dayConfigs[0].items.push(conciseTitle);
+        const dateTimeStr = String(rawDateCell || '').trim();
+        if (category === '明日行程' || dateTimeStr.includes('明天')) dayConfigs[0].items.push(conciseTitle);
         else if (dateTimeStr.includes('後天') && !dateTimeStr.includes('大後天')) dayConfigs[1].items.push(conciseTitle);
         else if (dateTimeStr.includes('大後天')) dayConfigs[2].items.push(conciseTitle);
       });
@@ -578,9 +565,18 @@
       }).join('');
     }
 
-    function parseFuzzyDate(str, defaultYear) {
-      if (!str) return null;
-      // 支援 YYYY-MM-DD, YYYY/MM/DD, MM/DD, M月D日
+    function parseFuzzyDate(val, defaultYear) {
+      if (!val) return null;
+      const str = String(val).trim();
+      // 若為完整 ISO 日期字串（例如 2026-12-12T00:00:00.000Z）
+      if (str.includes('T')) {
+        const isoDate = new Date(str);
+        if (!isNaN(isoDate.getTime())) {
+          const d = new Date(isoDate.getFullYear(), isoDate.getMonth(), isoDate.getDate());
+          d.setHours(0, 0, 0, 0);
+          return d;
+        }
+      }
       let m = str.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
       if (m) {
         const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
@@ -596,12 +592,11 @@
       return null;
     }
 
-    // 3. LINE 上未登記的後續待辦（含群組來源標籤 Badge）
+    // 3. LINE 上未登記的後續待辦
     function renderLineMessages() {
       const container = document.getElementById('line-messages-list');
       const countBadge = document.getElementById('line-count-badge');
 
-      // lineMessages: [時間, 群組或來源ID, 發話者ID, 訊息內容, 是否已處理]
       const unprocessed = appData.lineMessages.slice(1).filter(row => {
         const status = String(row[4] || '').trim();
         return status === '未處理' || status === '' || status.toLowerCase() === 'false';
@@ -614,11 +609,11 @@
         return;
       }
 
-      // 最新的顯示在最上方
       const reversed = [...unprocessed].reverse();
 
       container.innerHTML = reversed.map(row => {
-        const time = String(row[0] || '').trim();
+        const rawTime = String(row[0] || '').trim();
+        const displayTime = formatLineTimestamp(rawTime);
         const groupSource = String(row[1] || '').trim() || '未分類群組';
         const content = String(row[3] || '').trim();
 
@@ -629,7 +624,7 @@
                 <span class="w-1.5 h-1.5 rounded-full bg-accent-blue"></span>
                 ${escapeHtml(groupSource)}
               </span>
-              <span class="text-xs text-ink-muted">${escapeHtml(time)}</span>
+              <span class="text-xs text-ink-muted">${escapeHtml(displayTime)}</span>
             </div>
             <p class="text-sm sm:text-base text-ink-primary leading-relaxed whitespace-pre-line break-words">
               ${escapeHtml(content)}
@@ -639,12 +634,23 @@
       }).join('');
     }
 
+    function formatLineTimestamp(raw) {
+      if (!raw) return '';
+      if (raw.includes('T')) {
+        const d = new Date(raw);
+        if (!isNaN(d.getTime())) {
+          const pad = n => String(n).padStart(2, '0');
+          return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+      }
+      return raw;
+    }
+
     // 4. 同步今天試算表的自律狀態
     function syncTodayHabitsFromSheet() {
       const todayInfo = getTodayInfo();
       const rows = appData.habits.slice(1);
 
-      // 尋找日期相符的那一列
       const todayRow = rows.find(row => isSameDayCell(row[0], todayInfo.dateObj));
       if (todayRow) {
         HABIT_COLUMNS.forEach((habitName, idx) => {
@@ -678,7 +684,6 @@
       return false;
     }
 
-    // 渲染今日 9 項自律清單（三分類）
     function renderHabitsChecklist() {
       const container = document.getElementById('habits-checklist-container');
 
@@ -724,12 +729,10 @@
       }).join('');
     }
 
-    // 點擊勾選／取消自律項目：即時更新畫面 + 熱力圖 + 背景 POST 寫回 Google 試算表
     function toggleHabitItem(habitName) {
       const nextState = !todayHabitState[habitName];
       todayHabitState[habitName] = nextState;
 
-      // 同步更新本地 appData.habits 中今天的該筆資料，讓下方熱力圖立刻亮燈／熄燈
       const todayInfo = getTodayInfo();
       const habitIdx = HABIT_COLUMNS.indexOf(habitName);
       if (habitIdx !== -1) {
@@ -741,11 +744,9 @@
         todayRow[habitIdx + 1] = nextState ? 1 : 0;
       }
 
-      // 立即重繪
       renderHabitsChecklist();
       renderMonthlyHeatmap();
 
-      // 顯示提示並發送 POST 請求寫回 GAS
       const toast = document.getElementById('habit-write-toast');
       toast.textContent = `已更新「${habitName}」(${nextState ? '完成' : '取消'})，正在寫回試算表...`;
 
@@ -768,15 +769,14 @@
       });
     }
 
-    // 5. 本月自律紀錄熱力圖（橫軸 1~31 日，縱軸 9 個習慣 + 累計天數）
+    // 5. 本月自律紀錄熱力圖
     function renderMonthlyHeatmap() {
       const wrapper = document.getElementById('heatmap-wrapper');
       const now = new Date();
       const currentYear = now.getFullYear();
-      const currentMonth = now.getMonth(); // 0-indexed
+      const currentMonth = now.getMonth();
       const todayDate = now.getDate();
 
-      // 建立本月每一天的狀態對照表：dayMap[1..31] = row
       const dayRowMap = {};
       appData.habits.slice(1).forEach(row => {
         if (!row[0]) return;
@@ -787,7 +787,6 @@
         }
       });
 
-      // 表頭（1 ~ 31 日 + 累計）
       let headerCells = `<div class="w-28 shrink-0 text-xs font-bold text-ink-secondary">習慣項目</div>`;
       for (let d = 1; d <= 31; d++) {
         const isToday = d === todayDate;
@@ -799,7 +798,6 @@
       }
       headerCells += `<div class="w-14 shrink-0 text-right text-xs font-bold text-ink-secondary">累計</div>`;
 
-      // 9 列習慣資料
       const rowsHtml = HABIT_COLUMNS.map((habitName, hIdx) => {
         let count = 0;
         let dayCells = '';
@@ -848,25 +846,19 @@
       `;
     }
 
-    // ==========================================
-    // 安全跳脫輔助函式
-    // ==========================================
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function escapeAttr(str) {
-      return String(str).replace(/'/g, "\\'").replace(/"/g, '"');
+      return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
     }
 
-    // ==========================================
-    // 啟動頁面
-    // ==========================================
     initHeader();
     renderHabitsChecklist();
     renderMonthlyHeatmap();
