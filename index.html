@@ -27,10 +27,10 @@
               muted: '#A39B8F',    // 淺灰註解字色
             },
             accent: {
-              blue: '#5B84B1',     // 手帳藍（熱力圖亮燈）
-              blueLight: '#EBF2F7',// 淺藍提示卡底色
+              blue: '#5B84B1',     // 手帳藍
+              blueLight: '#EBF2F7',
               blueBorder: '#C6D8E8',
-              sage: '#6B8E78',     // 鼠尾草綠（完成打勾）
+              sage: '#6B8E78',     // 鼠尾草綠
               warm: '#C87D55',     // 陶土暖橘
             }
           },
@@ -215,6 +215,27 @@
 
     </section>
 
+    <!-- 6. 三帳本財務總覽（口述記帳結果儀表板：個人日常 / 讀經班班費 / 共好班班費） -->
+    <section class="bg-paper-card border border-paper-border rounded-2xl p-5 sm:p-6 shadow-paper space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-1.5 h-5 rounded-full bg-accent-warm"></span>
+          <h2 class="font-serif text-xl font-bold text-ink-primary">三帳本財務總覽</h2>
+        </div>
+        <span id="ledger-mode-badge" class="text-xs px-2.5 py-1 rounded-full bg-paper-subtle text-ink-secondary self-start sm:self-auto">
+          口述自動記帳 · 近一個月小總表
+        </span>
+      </div>
+
+      <!-- 頂部三欄結餘概覽卡（點擊可切換下方明細） -->
+      <div id="ledger-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      </div>
+
+      <!-- 下方：選中帳本的近一個月收支小總表與最近明細 -->
+      <div id="ledger-detail-panel" class="bg-paper-bg/70 border border-paper-border/90 rounded-2xl p-4 sm:p-5 space-y-4">
+      </div>
+    </section>
+
     <!-- 底部回到 TOP 按鈕區 -->
     <footer class="pt-4 pb-8 flex flex-col items-center justify-center gap-3 border-t border-paper-border/70">
       <button onclick="scrollToTop()"
@@ -239,7 +260,7 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbyizX_n8ZrXoCWtcK9hsaORzvm5RvgXqQ_goDlOR2ifdbKUqprJp9uoPL4buVBa1u47/exec';
-    const CACHE_KEY = 'morning_briefing_api_cache_v3';
+    const CACHE_KEY = 'morning_briefing_api_cache_v4';
     const TODO_DONE_PREFIX = 'morning_todo_done_';
 
     const HABIT_COLUMNS = [
@@ -275,10 +296,69 @@
       }
     ];
 
+    // 三帳本設定
+    const LEDGER_CONFIGS = [
+      {
+        key: 'personal',
+        apiKey: 'personalLedger',
+        title: '個人日常記帳',
+        freqTag: '天天記帳',
+        mode: 'expenseFocus', // 主顯示本月累計支出
+        accentBorder: 'border-accent-warm',
+        accentDot: 'bg-accent-warm',
+        accentText: 'text-accent-warm',
+        sampleRows: [
+          ['日期', '收支類型', '項目', '金額', '備註'],
+          ['12/08', '支出', '全聯小時達（蔬食水餃、豆腐、青菜）', 485, '日常食材'],
+          ['12/09', '支出', '文具與 A5 活頁補充袋', 160, '手帳收納'],
+          ['12/10', '支出', '豆漿與全麥吐司早餐', 95, ''],
+          ['12/11', '支出', '咖啡與小點心', 135, '下午茶']
+        ]
+      },
+      {
+        key: 'classics',
+        apiKey: 'classicsLedger',
+        title: '讀經班班費',
+        freqTag: '每月 4 次',
+        mode: 'balanceFocus', // 主顯示目前結餘
+        accentBorder: 'border-accent-sage',
+        accentDot: 'bg-accent-sage',
+        accentText: 'text-accent-sage',
+        sampleRows: [
+          ['日期', '收支類型', '項目', '金額', '備註'],
+          ['12/01', '收入', '上期班費結轉', 3200, '班費基金'],
+          ['12/04', '收入', '12月份班費繳交（8戶）', 2400, '第1週上課'],
+          ['12/04', '支出', '親子點心與茶水', 380, '蛋奶素點心'],
+          ['12/11', '支出', '期末同樂會環保小禮物採買', 650, '社後里班']
+        ]
+      },
+      {
+        key: 'cogood',
+        apiKey: 'coGoodLedger',
+        title: '共好班班費',
+        freqTag: '每月 2 次',
+        mode: 'balanceFocus', // 主顯示目前結餘
+        accentBorder: 'border-accent-blue',
+        accentDot: 'bg-accent-blue',
+        accentText: 'text-accent-blue',
+        sampleRows: [
+          ['日期', '收支類型', '項目', '金額', '備註'],
+          ['12/01', '收入', '上期班費結轉', 4500, '共好基金'],
+          ['12/05', '支出', '課程講義彩色影印', 240, '第1次聚會'],
+          ['12/05', '支出', '講師茶水與水果', 320, '']
+        ]
+      }
+    ];
+
+    let activeLedgerKey = 'personal';
+
     let appData = {
       summary: [],
       lineMessages: [],
-      habits: []
+      habits: [],
+      personalLedger: null,
+      classicsLedger: null,
+      coGoodLedger: null
     };
     let todayHabitState = {};
     HABIT_COLUMNS.forEach(h => todayHabitState[h] = false);
@@ -323,7 +403,6 @@
       }
     });
 
-    // 資料抓取（手動點擊時帶 ?forceSync=1 觸發 GAS 重抓 Google 日曆）
     async function fetchBriefingData(forceCalendarSync = false) {
       const refreshIcon = document.getElementById('refresh-icon');
       const refreshText = document.getElementById('refresh-text');
@@ -346,7 +425,10 @@
         appData = {
           summary: Array.isArray(json.summary) ? json.summary : [],
           lineMessages: Array.isArray(json.lineMessages) ? json.lineMessages : [],
-          habits: Array.isArray(json.habits) ? json.habits : []
+          habits: Array.isArray(json.habits) ? json.habits : [],
+          personalLedger: Array.isArray(json.personalLedger) ? json.personalLedger : null,
+          classicsLedger: Array.isArray(json.classicsLedger) ? json.classicsLedger : null,
+          coGoodLedger: Array.isArray(json.coGoodLedger) ? json.coGoodLedger : null
         };
 
         try {
@@ -393,6 +475,7 @@
       syncTodayHabitsFromSheet();
       renderHabitsChecklist();
       renderMonthlyHeatmap();
+      renderLedgersSection();
     }
 
     // 1. 今日行程 To-Do List
@@ -473,7 +556,6 @@
 
     function formatCleanTime(raw) {
       if (raw === '全天') return '全天';
-      // 處理 GAS 轉出的 ISO 時間字串（如 1899-12-30T01:30:00.000Z）或 HH:mm
       if (raw.includes('T') && raw.endsWith('Z')) {
         const d = new Date(raw);
         if (!isNaN(d.getTime())) {
@@ -487,7 +569,7 @@
       return raw;
     }
 
-    // 2. 未來三天行程摘要（同時相容 '未來三天' 與 '明日行程'）
+    // 2. 未來三天行程摘要
     function renderThreeDaysSummary() {
       const grid = document.getElementById('three-days-grid');
       const today = new Date();
@@ -568,7 +650,6 @@
     function parseFuzzyDate(val, defaultYear) {
       if (!val) return null;
       const str = String(val).trim();
-      // 若為完整 ISO 日期字串（例如 2026-12-12T00:00:00.000Z）
       if (str.includes('T')) {
         const isoDate = new Date(str);
         if (!isNaN(isoDate.getTime())) {
@@ -646,7 +727,7 @@
       return raw;
     }
 
-    // 4. 同步今天試算表的自律狀態
+    // 4. 自律清單與熱力圖
     function syncTodayHabitsFromSheet() {
       const todayInfo = getTodayInfo();
       const rows = appData.habits.slice(1);
@@ -769,7 +850,6 @@
       });
     }
 
-    // 5. 本月自律紀錄熱力圖
     function renderMonthlyHeatmap() {
       const wrapper = document.getElementById('heatmap-wrapper');
       const now = new Date();
@@ -846,6 +926,180 @@
       `;
     }
 
+    // 6. 三帳本財務總覽渲染邏輯
+    function getLedgerData(cfg) {
+      const apiRows = appData[cfg.apiKey];
+      const hasLive = Array.isArray(apiRows) && apiRows.length > 1;
+      const rawRows = hasLive ? apiRows.slice(1) : cfg.sampleRows.slice(1);
+
+      let totalIncome = 0;
+      let totalExpense = 0;
+      const entries = [];
+
+      rawRows.forEach(r => {
+        const dateStr = formatShortDate(r[0]);
+        const type = String(r[1] || '支出').trim();
+        const title = String(r[2] || '').trim();
+        const amount = Number(String(r[3] || 0).replace(/,/g, '')) || 0;
+        const note = String(r[4] || '').trim();
+        if (!title && amount === 0) return;
+
+        if (type === '收入') totalIncome += amount;
+        else totalExpense += amount;
+
+        entries.push({ dateStr, type, title, amount, note });
+      });
+
+      return {
+        isSample: !hasLive,
+        totalIncome,
+        totalExpense,
+        balance: totalIncome - totalExpense,
+        entries
+      };
+    }
+
+    function formatShortDate(val) {
+      if (!val) return '';
+      const str = String(val).trim();
+      if (str.includes('T')) {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+          return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+        }
+      }
+      return str;
+    }
+
+    function formatCurrency(num) {
+      return 'NT$ ' + Number(num || 0).toLocaleString('zh-TW');
+    }
+
+    function selectLedgerTab(key) {
+      activeLedgerKey = key;
+      renderLedgersSection();
+    }
+
+    function renderLedgersSection() {
+      const cardsGrid = document.getElementById('ledger-cards-grid');
+      const detailPanel = document.getElementById('ledger-detail-panel');
+      const modeBadge = document.getElementById('ledger-mode-badge');
+
+      const computedMap = {};
+      let anySample = false;
+      LEDGER_CONFIGS.forEach(cfg => {
+        const data = getLedgerData(cfg);
+        computedMap[cfg.key] = data;
+        if (data.isSample) anySample = true;
+      });
+
+      modeBadge.textContent = anySample
+        ? '範例畫面預覽（接上試算表後自動更新真實帳目）'
+        : '口述自動記帳 · 已同步 Google 試算表';
+
+      // 渲染上方三張摘要卡片
+      cardsGrid.innerHTML = LEDGER_CONFIGS.map(cfg => {
+        const info = computedMap[cfg.key];
+        const isSelected = cfg.key === activeLedgerKey;
+        const latest = info.entries[info.entries.length - 1];
+
+        const mainLabel = cfg.mode === 'expenseFocus' ? '本月累計支出' : '目前班費結餘';
+        const mainAmount = cfg.mode === 'expenseFocus' ? info.totalExpense : info.balance;
+
+        return `
+          <button type="button" onclick="selectLedgerTab('${cfg.key}')"
+            class="text-left rounded-2xl p-4 border transition cursor-pointer flex flex-col justify-between gap-3
+              ${isSelected
+                ? `bg-paper-card ${cfg.accentBorder} ring-2 ring-ink-primary/5 shadow-paper`
+                : 'bg-paper-bg/60 border-paper-border hover:bg-paper-subtle/70'}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full ${cfg.accentDot}"></span>
+                <span class="font-bold text-sm text-ink-primary">${cfg.title}</span>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-paper-subtle text-ink-secondary">
+                ${cfg.freqTag}
+              </span>
+            </div>
+
+            <div>
+              <div class="text-xs text-ink-muted">${mainLabel}</div>
+              <div class="font-serif text-2xl font-bold tracking-tight mt-0.5 ${cfg.accentText}">
+                ${formatCurrency(mainAmount)}
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-paper-border/60 flex items-center justify-between text-[11px] text-ink-secondary">
+              <span class="truncate pr-2">
+                ${latest ? `最近：${escapeHtml(latest.title)}` : '尚無紀錄'}
+              </span>
+              <span class="shrink-0 font-medium ${isSelected ? 'text-ink-primary' : 'text-ink-muted'}">
+                ${isSelected ? '檢視中 ▾' : '查看明細 ›'}
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // 渲染下方選中帳本的「近一個月小總表」
+      const activeCfg = LEDGER_CONFIGS.find(c => c.key === activeLedgerKey) || LEDGER_CONFIGS[0];
+      const activeData = computedMap[activeCfg.key];
+      const recentList = [...activeData.entries].reverse().slice(0, 6);
+
+      const summaryStatsHtml = activeCfg.mode === 'expenseFocus'
+        ? `
+          <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
+            <span class="text-ink-secondary">本月累計支出：<strong class="text-accent-warm font-bold">${formatCurrency(activeData.totalExpense)}</strong></span>
+            <span class="text-ink-muted">|</span>
+            <span class="text-ink-secondary">共 <strong>${activeData.entries.length}</strong> 筆口述紀錄</span>
+          </div>
+        `
+        : `
+          <div class="flex flex-wrap items-center gap-3 sm:gap-5 text-xs sm:text-sm">
+            <span class="text-ink-secondary">總收入：<strong class="text-accent-sage font-bold">${formatCurrency(activeData.totalIncome)}</strong></span>
+            <span class="text-ink-secondary">總支出：<strong class="text-accent-warm font-bold">${formatCurrency(activeData.totalExpense)}</strong></span>
+            <span class="text-ink-secondary">目前結餘：<strong class="text-ink-primary font-bold">${formatCurrency(activeData.balance)}</strong></span>
+          </div>
+        `;
+
+      const rowsHtml = recentList.length > 0
+        ? recentList.map(item => {
+            const isIncome = item.type === '收入';
+            return `
+              <div class="flex items-center justify-between gap-3 py-2.5 border-b border-paper-border/60 last:border-b-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-xs text-ink-muted shrink-0 w-11">${escapeHtml(item.dateStr)}</span>
+                  <span class="text-[11px] px-1.5 py-0.5 rounded shrink-0 font-medium
+                    ${isIncome ? 'bg-accent-sage/15 text-accent-sage' : 'bg-accent-warm/15 text-accent-warm'}">
+                    ${escapeHtml(item.type)}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-sm font-medium text-ink-primary truncate">${escapeHtml(item.title)}</div>
+                    ${item.note ? `<div class="text-[11px] text-ink-muted truncate">${escapeHtml(item.note)}</div>` : ''}
+                  </div>
+                </div>
+                <div class="text-sm font-bold shrink-0 ${isIncome ? 'text-accent-sage' : 'text-ink-primary'}">
+                  ${isIncome ? '+' : '-'}${Number(item.amount).toLocaleString('zh-TW')}
+                </div>
+              </div>
+            `;
+          }).join('')
+        : `<div class="py-4 text-center text-xs text-ink-muted">此帳本近一個月尚無收支紀錄</div>`;
+
+      detailPanel.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-paper-border">
+          <div class="flex items-center gap-2">
+            <h3 class="font-serif font-bold text-base text-ink-primary">${activeCfg.title} · 近一個月小總表</h3>
+            ${activeData.isSample ? '<span class="text-[10px] px-2 py-0.5 rounded bg-paper-subtle text-ink-muted">範例數據</span>' : ''}
+          </div>
+          ${summaryStatsHtml}
+        </div>
+        <div>
+          ${rowsHtml}
+        </div>
+      `;
+    }
+
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, '&amp;')
@@ -862,6 +1116,7 @@
     initHeader();
     renderHabitsChecklist();
     renderMonthlyHeatmap();
+    renderLedgersSection();
     loadCachedFirst();
     fetchBriefingData(false);
   </script>
